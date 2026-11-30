@@ -220,10 +220,4 @@ Final Verification & Report Generation
 
 ---
 
-## 📄 License
-
-MIT License — Free to use, modify, and distribute.
-
----
-
 *Built with ❤️ for the developer community.*
