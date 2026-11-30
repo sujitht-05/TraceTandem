@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TraceTandem – AI Developer Workflow Automation</title>
+<meta name="description" content="Autonomous AI code review, bug detection, security analysis and repair agent for modern developer workflows.">
+
+<!-- Bootstrap 5 -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Bootstrap Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<!-- Custom CSS -->
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- ===== Navbar ===== -->
+<nav class="navbar">
+  <a href="#" class="navbar-brand" onclick="showSection('overview')">
+    <div class="brand-logo">🔍</div>
+    <div>
+      <div class="brand-name">TraceTandem</div>
+      <div class="brand-tagline">Detect · Diagnose · Repair · Verify</div>
+    </div>
+  </a>
+  <div class="nav-actions">
+    <span class="llm-badge {{ 'rule-based' if llm_provider == 'rule_based' else '' }}" id="llm-status">
+      {{ '⚙️ Rule-Based Mode' if llm_provider == 'rule_based' else '🤖 ' + llm_provider.upper() + ' Mode' }}
+    </span>
+    <button id="emergency-stop" onclick="emergencyStop()" title="Emergency Stop – halt all agent activity">
+      <i class="bi bi-stop-circle-fill"></i> STOP
+    </button>
+  </div>
+</nav>
+
+<!-- ===== Sidebar ===== -->
+<aside class="sidebar">
+  <div class="nav-section-label">Navigation</div>
+  <div class="nav-item active" onclick="showSection('overview')" id="nav-overview">
+    <span class="icon">📊</span> <span>Overview</span>
+  </div>
+  <div class="nav-item" onclick="showSection('scanner')" id="nav-scanner">
+    <span class="icon">📂</span> <span>Repository Scanner</span>
+  </div>
+  <div class="nav-item" onclick="showSection('review')" id="nav-review">
+    <span class="icon">🔎</span> <span>AI Code Review</span>
+  </div>
+  <div class="nav-item" onclick="showSection('security')" id="nav-security">
+    <span class="icon">🛡️</span> <span>Security Analysis</span>
+  </div>
+  <div class="nav-item" onclick="showSection('rootcause')" id="nav-rootcause">
+    <span class="icon">🧠</span> <span>Root Cause</span>
+  </div>
+  <div class="nav-item" onclick="showSection('fixes')" id="nav-fixes">
+    <span class="icon">🔧</span> <span>Fix Recommendations</span>
+  </div>
+  <div class="nav-item" onclick="showSection('tests')" id="nav-tests">
+    <span class="icon">🧪</span> <span>Test Center</span>
+  </div>
+  <div class="nav-item" onclick="showSection('risk')" id="nav-risk">
+    <span class="icon">📈</span> <span>Risk Intelligence</span>
+  </div>
+  <div class="nav-item" onclick="showSection('timeline')" id="nav-timeline">
+    <span class="icon">🗂️</span> <span>Workflow Timeline</span>
+  </div>
+  <div class="nav-item" onclick="showSection('reports')" id="nav-reports">
+    <span class="icon">📋</span> <span>Reports & History</span>
+  </div>
+</aside>
+
+<!-- ===== Main Content ===== -->
+<main class="main-content">
+
+  <!-- ===== OVERVIEW ===== -->
+  <div id="section-overview" class="section active">
+    <div class="hero-gradient">
+      <div class="d-flex justify-between align-center flex-wrap gap-3">
+        <div>
+          <h1 class="hero-title">TraceTandem</h1>
+          <p class="hero-tagline">Autonomous AI Developer Workflow Agent</p>
+          <div class="workflow-pills mt-3">
+            <span class="workflow-pill">🤖 Bug Detection</span>
+            <span class="workflow-pill">🛡️ Security Scan</span>
+            <span class="workflow-pill">⚡ Performance</span>
+            <span class="workflow-pill">✨ Code Quality</span>
+            <span class="workflow-pill">🧪 Auto Testing</span>
+            <span class="workflow-pill">📊 Risk Scoring</span>
+          </div>
+        </div>
+        <div class="d-flex flex-column gap-2">
+          <button class="btn btn-primary" onclick="showSection('scanner')">
+            <i class="bi bi-upload"></i> Upload Repository
+          </button>
+          <button class="btn btn-secondary" id="load-sample-btn" onclick="loadSampleRepo()">
+            <i class="bi bi-box-seam"></i> Try Sample Demo
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid" id="overview-stats">
+      <div class="card">
+        <div class="card-title">Total Issues</div>
+        <div class="card-value" id="stat-total-issues">—</div>
+        <div class="card-delta text-muted">Across all agents</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Critical / High</div>
+        <div class="card-value text-danger" id="stat-critical">—</div>
+        <div class="card-delta text-muted">Requires immediate attention</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Risk Score</div>
+        <div class="card-value" id="stat-risk-score">—</div>
+        <div class="card-delta"><span id="stat-risk-level" class="badge">—</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Files Scanned</div>
+        <div class="card-value" id="stat-files">—</div>
+        <div class="card-delta text-muted">Source files analysed</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tests Passed</div>
+        <div class="card-value text-success" id="stat-tests-passed">—</div>
+        <div class="card-delta text-muted">Automated test results</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Fixes Pending</div>
+        <div class="card-value text-warning" id="stat-fixes-pending">—</div>
+        <div class="card-delta text-muted">Awaiting your approval</div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card" style="height:300px">
+          <div class="card-title">Issue Breakdown</div>
+          <div class="chart-container"><canvas id="chart-breakdown"></canvas></div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card" style="height:300px">
+          <div class="card-title">Issues by Agent</div>
+          <div class="chart-container"><canvas id="chart-agents"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== REPOSITORY SCANNER ===== -->
+  <div id="section-scanner" class="section">
+    <div class="section-header">
+      <div class="section-title"><span>📂</span> Repository Scanner</div>
+      <div class="section-subtitle">Upload source files or a ZIP archive for autonomous analysis</div>
+    </div>
+
+    <div class="card mb-4" id="upload-card">
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <span class="upload-icon">📦</span>
+        <div class="upload-title">Drop files here or click to browse</div>
+        <div class="upload-hint">Supports: .py .js .ts .java .cs .cpp .c .go .rb .php .zip — Max 32MB</div>
+        <input type="file" id="file-input" multiple accept=".py,.js,.ts,.java,.cs,.cpp,.c,.go,.rb,.php,.zip,.html,.css,.sql,.txt,.md" style="display:none" onchange="handleFileSelect(this.files)">
+      </div>
+      <div id="upload-preview" class="mt-3" style="display:none">
+        <div class="d-flex align-center gap-3 flex-wrap">
+          <div id="upload-file-list" class="text-secondary" style="font-size:0.85rem"></div>
+          <div class="d-flex gap-2 ms-auto">
+            <button class="btn btn-secondary btn-sm" onclick="clearUpload()">
+              <i class="bi bi-x"></i> Clear
+            </button>
+            <button class="btn btn-primary" id="start-analysis-btn" onclick="startAnalysis()">
+              <i class="bi bi-play-fill"></i> Start Analysis
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Repo stats after scan -->
+    <div id="repo-stats" style="display:none">
+      <div class="stats-grid mb-3">
+        <div class="card">
+          <div class="card-title">Total Files</div>
+          <div class="card-value" id="rs-files">0</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Total Lines</div>
+          <div class="card-value" id="rs-lines">0</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Languages</div>
+          <div class="card-value" id="rs-langs">0</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Duplicates</div>
+          <div class="card-value text-warning" id="rs-dups">0</div>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-title">Language Breakdown</div>
+            <div class="chart-container" style="max-height:220px"><canvas id="chart-langs"></canvas></div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-title">Top Files by Size</div>
+            <div id="largest-files-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== AI CODE REVIEW ===== -->
+  <div id="section-review" class="section">
+    <div class="section-header d-flex justify-between align-center">
+      <div>
+        <div class="section-title"><span>🔎</span> AI Code Review</div>
+        <div class="section-subtitle">Multi-agent analysis — Bug Detection, Performance, Code Quality</div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-secondary btn-sm" onclick="filterFindings('all')" id="filter-all">All</button>
+        <button class="btn btn-secondary btn-sm" onclick="filterFindings('bug_detection')" id="filter-bug">🐛 Bugs</button>
+        <button class="btn btn-secondary btn-sm" onclick="filterFindings('performance')" id="filter-perf">⚡ Perf</button>
+        <button class="btn btn-secondary btn-sm" onclick="filterFindings('code_quality')" id="filter-quality">✨ Quality</button>
+      </div>
+    </div>
+    <div id="code-findings-list">
+      <div class="empty-state">
+        <div class="empty-state-icon">🔍</div>
+        <div class="empty-state-text">Run an analysis to see findings here.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SECURITY ANALYSIS ===== -->
+  <div id="section-security" class="section">
+    <div class="section-header">
+      <div class="section-title"><span>🛡️</span> Security Analysis</div>
+      <div class="section-subtitle">SQL injection, hardcoded credentials, insecure patterns and more</div>
+    </div>
+    <div id="security-findings-list">
+      <div class="empty-state">
+        <div class="empty-state-icon">🛡️</div>
+        <div class="empty-state-text">No security analysis yet. Upload and analyse a repository.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ROOT CAUSE EXPLORER ===== -->
+  <div id="section-rootcause" class="section">
+    <div class="section-header">
+      <div class="section-title"><span>🧠</span> Root Cause Explorer</div>
+      <div class="section-subtitle">Deep explanations of why each issue occurs and its consequences</div>
+    </div>
+    <div id="rootcause-list">
+      <div class="empty-state">
+        <div class="empty-state-icon">🧠</div>
+        <div class="empty-state-text">Root cause data will appear after analysis.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FIX RECOMMENDATIONS ===== -->
+  <div id="section-fixes" class="section">
+    <div class="section-header d-flex justify-between align-center">
+      <div>
+        <div class="section-title"><span>🔧</span> Fix Recommendations</div>
+        <div class="section-subtitle">Review and approve targeted code changes — Safe Repair Mode active</div>
+      </div>
+      <div class="d-flex gap-2">
+        <span class="badge badge-info"><i class="bi bi-shield-check"></i> Safe Repair Mode</span>
+      </div>
+    </div>
+
+    <!-- Decision Memory Panel -->
+    <div class="card mb-3" id="decision-memory-card" style="display:none">
+      <div class="card-title">🧠 Developer Decision Memory</div>
+      <div id="decision-memory-list" class="d-flex flex-wrap gap-2"></div>
+    </div>
+
+    <div id="fixes-list">
+      <div class="empty-state">
+        <div class="empty-state-icon">🔧</div>
+        <div class="empty-state-text">Fix recommendations appear after analysis completes.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TEST CENTER ===== -->
+  <div id="section-tests" class="section">
+    <div class="section-header d-flex justify-between align-center">
+      <div>
+        <div class="section-title"><span>🧪</span> Test Center</div>
+        <div class="section-subtitle">Autonomous test execution, regression detection, before/after comparison</div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="run-tests-btn" onclick="runTests()" disabled>
+        <i class="bi bi-play-circle"></i> Run Tests
+      </button>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-sm-3">
+        <div class="card text-center">
+          <div class="card-title">Total Tests</div>
+          <div class="card-value" id="test-total">0</div>
+        </div>
+      </div>
+      <div class="col-sm-3">
+        <div class="card text-center">
+          <div class="card-title">Passed</div>
+          <div class="card-value text-success" id="test-passed">0</div>
+        </div>
+      </div>
+      <div class="col-sm-3">
+        <div class="card text-center">
+          <div class="card-title">Failed</div>
+          <div class="card-value text-danger" id="test-failed">0</div>
+        </div>
+      </div>
+      <div class="col-sm-3">
+        <div class="card text-center">
+          <div class="card-title">Regressions</div>
+          <div class="card-value text-warning" id="test-regressions">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3" style="height:200px">
+      <div class="card-title">Test Execution Chart</div>
+      <div class="chart-container"><canvas id="chart-tests"></canvas></div>
+    </div>
+
+    <div id="test-results-list">
+      <div class="empty-state">
+        <div class="empty-state-icon">🧪</div>
+        <div class="empty-state-text">Test results appear after analysis or manual test run.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RISK INTELLIGENCE ===== -->
+  <div id="section-risk" class="section">
+    <div class="section-header">
+      <div class="section-title"><span>📈</span> Risk Intelligence</div>
+      <div class="section-subtitle">Composite project health score based on all agent findings</div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="card" style="min-height:300px">
+          <div class="card-title">Risk Score</div>
+          <div class="risk-gauge-wrap">
+            <canvas id="chart-risk-gauge" width="200" height="200"></canvas>
+            <div class="risk-level-text" id="risk-level-label">—</div>
+            <div class="text-muted mt-1" style="font-size:0.8rem" id="risk-score-label">No analysis yet</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-8">
+        <div class="card" style="min-height:300px">
+          <div class="card-title">Risk Factors Radar</div>
+          <div class="chart-container"><canvas id="chart-radar"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-0">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-title">Code Change Heatmap — Files by Issue Count</div>
+          <div id="heatmap-container">
+            <div class="empty-state py-3">
+              <div class="empty-state-text">Heatmap populates after analysis.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== WORKFLOW TIMELINE ===== -->
+  <div id="section-timeline" class="section">
+    <div class="section-header d-flex justify-between align-center">
+      <div>
+        <div class="section-title"><span>🗂️</span> Workflow Timeline</div>
+        <div class="section-subtitle">Real-time autonomous agent execution status</div>
+      </div>
+      <div id="timeline-status-badge" class="badge badge-info">No session active</div>
+    </div>
+
+    <div class="timeline" id="workflow-timeline">
+      <!-- Timeline steps (static scaffolding) -->
+    </div>
+  </div>
+
+  <!-- ===== REPORTS & HISTORY ===== -->
+  <div id="section-reports" class="section">
+    <div class="section-header d-flex justify-between align-center">
+      <div>
+        <div class="section-title"><span>📋</span> Reports & History</div>
+        <div class="section-subtitle">Download reports and review past analysis sessions</div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="download-report-btn" onclick="downloadReport()" disabled>
+        <i class="bi bi-download"></i> Download Report
+      </button>
+    </div>
+
+    <div class="card mb-4" id="current-report-card">
+      <div class="card-title">Current Session Report</div>
+      <div id="current-report-summary">
+        <div class="empty-state py-3">
+          <div class="empty-state-text">Complete an analysis to generate a report.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Repair Evidence Cards -->
+    <div class="card-title mb-2">🧰 Repair Evidence Cards</div>
+    <div id="evidence-cards-list">
+      <div class="empty-state py-3">
+        <div class="empty-state-text">Evidence cards populate after fixes are generated.</div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="card-title mb-2">📂 Session History</div>
+    <div id="history-list">
+      <div class="empty-state py-3">
+        <div class="empty-state-text">No previous sessions found.</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ===== Emergency Stop Modal ===== -->
+<div class="modal-overlay" id="stop-modal">
+  <div class="modal-box">
+    <div style="font-size:2rem; text-align:center; margin-bottom:1rem">🛑</div>
+    <h4 style="color:var(--accent-red); text-align:center; margin-bottom:0.5rem">Emergency Stop</h4>
+    <p style="color:var(--text-secondary); text-align:center; margin-bottom:1.5rem">
+      This will halt all active agent execution immediately. The current analysis report will be preserved.
+    </p>
+    <div class="mb-3">
+      <label style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.5rem; display:block">Reason for stopping (optional)</label>
+      <input type="text" id="stop-reason-input" style="width:100%" placeholder="e.g., Found critical issue, need to review...">
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-danger w-100" onclick="confirmStop()">
+        <i class="bi bi-stop-fill"></i> Confirm Emergency Stop
+      </button>
+      <button class="btn btn-secondary w-100" onclick="closeStopModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<!-- Custom JS -->
+<script src="/static/script.js"></script>
+</body>
+</html>
